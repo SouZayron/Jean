@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Imagem One Page</title>
+  <style>
+    :root {
+      --hero-scale: 0.75;     /* tamanho da imagem (1 = original, 0.75 = 25% menor) */
+      --hero-offset-y: 80px;  /* deslocamento vertical (positivo = desce, negativo = sobe) */
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;background:#000;overflow:hidden}
+
+    /* Fullscreen background GIF */
+    .bg{position:fixed;inset:0;z-index:0}
+    .bg img{width:100%;height:100%;object-fit:cover;filter:brightness(.55)}
+
+    /* Sparks canvas */
+    #sparks{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+    /* Hero image com escala e offset */
+    .heroPosition{
+      position:absolute;
+      left:50%;
+      top:50%;
+      transform:translate(-50%,-50%) translateY(var(--hero-offset-y));
+      z-index:2;
+    }
+    .heroImage{
+      display:block;
+      max-width:none;
+      width:1920px;
+      height:1080px;
+      transform:scale(var(--hero-scale));
+      transform-origin:center;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg"><img src="https://xatimg.com/image/rDB8pUzlJtcV.gif" alt="fundo animado"/></div>
+  <canvas id="sparks"></canvas>
+
+  <div class="heroPosition">
+    <img src="https://xatimg.com/image/aGV3NgLfW0ud.png" alt="Imagem central" class="heroImage"/>
+  </div>
+
+  <script>
+    /* Sparks effect */
+    const canvas=document.getElementById('sparks');
+    const ctx=canvas.getContext('2d');
+    let W=canvas.width=innerWidth,H=canvas.height=innerHeight;
+    const particles=[];const maxP=Math.floor((W*H)/100000);
+    function rand(min,max){return Math.random()*(max-min)+min}
+    function create(){return{x:rand(0,W),y:rand(0,H),vx:rand(-.3,.3),vy:rand(-.3,.3),life:rand(40,120),age:0,size:rand(1,3),alpha:rand(.2,.9)}}
+    for(let i=0;i<maxP;i++)particles.push(create());
+    window.addEventListener('resize',()=>{W=canvas.width=innerWidth;H=canvas.height=innerHeight});
+    function step(){
+      ctx.clearRect(0,0,W,H);
+      for(const p of particles){
+        p.x+=p.vx;p.y+=p.vy;p.age++;
+        if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+        const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size*6);
+        g.addColorStop(0,`rgba(255,255,255,${p.alpha})`);
+        g.addColorStop(1,'rgba(255,255,255,0)');
+        ctx.globalCompositeOperation='lighter';
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
+        ctx.globalCompositeOperation='source-over';
+        if(p.age>p.life)Object.assign(p,create());
+      }
+      requestAnimationFrame(step);
+    }
+    step();
+
+    /* Movimento da imagem conforme mouse */
+    const hero=document.querySelector('.heroImage');
+    document.addEventListener('mousemove',e=>{
+      const x=(e.clientX/window.innerWidth -0.5)*20;
+      const y=(e.clientY/window.innerHeight-0.5)*20;
+      hero.style.transform=`scale(var(--hero-scale)) translate(${x/10}px,${y/10}px)`;
+    });
+  </script>
+</body>
+</html>
